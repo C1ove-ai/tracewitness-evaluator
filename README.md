@@ -2,22 +2,52 @@
 
 Score a reconstructed chain of thought (CoT) against the execution it claims to describe. One command takes a JSON Lines file and your model configuration and writes a CSV with one row per candidate. The table includes reasoning alignment, tool-fact coverage, critical errors, the weighted quality score, a token-length ratio and bidirectional semantic similarity.
 
-## Try the worked example
+## Quick Start
 
-From a clone or extracted copy of this repository, use Python 3.10 or newer.
+### 1. Run the demo without an API key
+
+Clone the repository or use **Code → Download ZIP** and extract it. Open a terminal in the folder containing `requirements.txt`. With Python 3.10 or newer, run:
 
 ```sh
 python -m pip install -r requirements.txt
 python -m tracewitness demo --out runs/demo
 ```
 
-Open `runs/demo/scores.csv`. The example uses authored model replies, a small local WordLevel tokenizer and synthetic execution data. It exercises freezing, two reviews, one disputed item, adjudication and both similarity orders without credentials or model calls. Its expected row is:
+Open `runs/demo/scores.csv`. The demo uses a synthetic execution, prewritten model replies and a local tokenizer. You should see one candidate:
 
 | Candidate | A | E | H | Quality / 100 | Tokens | Length ratio | Similarity / 100 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | candidate-one | 0.80 | 0.50 | 0 | 76.00 | 11 | 55.00% | 78.00 |
 
-The candidate explains why it added four units. It omits the observed final balance, so it recovers one of two required facts. The two holistic similarity scores are 76 and 80. The fixture supplies an execution count of 20 for the length diagnostic.
+The candidate explains why it added four units but omits the observed final balance. It recovers one of two required facts, giving `E = 0.50` and a quality score of `45 × 0.80 + 30 × 0.50 + 25 × (1 − 0) = 76`. Length is 11 of 20 tokens (55%). The two similarity judgments average to 78.
+
+### 2. Connect your models
+
+From a fresh checkout, copy the configuration template (Bash or PowerShell):
+
+```sh
+cp config.example.json config.local.json
+```
+
+Open `config.local.json` and replace the five model ID placeholders under `freeze`, `judge_a`, `judge_b`, `adjudicator` and `similarity`. Choose three distinct models for the two judges and the adjudicator. For each role, add `base_url` and `api_key` alongside `id`, or set `TW_BASE_URL` and `TW_API_KEY` once if all roles share a gateway. Use the API base including its version path; the evaluator appends `/chat/completions`. [Recommended models and credential setup](#configure-your-models-once)
+
+### 3. Score your own CoT
+
+Start with the tool-use example as an editable input:
+
+```sh
+mkdir data
+cp examples/observable.jsonl data/cases.jsonl
+```
+
+Edit `data/cases.jsonl`. Each line describes **one execution**: its task, final answer, ordered tool events and the reconstructed reasoning in `candidates[].cot`. Put competing reconstructions of the same run in the same `candidates` array. For the observable track, supply that run’s `execution_summary` for semantic similarity and its `execution_tokens` and `execution_token_basis` for the length ratio. If a reference is unavailable, omit its fields and the corresponding diagnostic will be blank. For native reasoning or tool-free QA, use the [alternative input examples](examples/native-and-qa.jsonl).
+
+```sh
+python -m tracewitness check --input data/cases.jsonl
+python -m tracewitness run --config config.local.json --input data/cases.jsonl --out runs/my-evaluation
+```
+
+`check` validates the file locally. `run` calls your configured models and writes **`runs/my-evaluation/scores.csv`**. Read `quality_100`, `length_ratio_pct` and `similarity_100` for each candidate. The status columns explain missing values. Open `audit.json` in the same directory for the underlying judgments and evidence.
 
 ## Configure your models once
 
@@ -72,14 +102,9 @@ Save UTF-8 JSON Lines, **one designated execution per line**. Put all reconstruc
 
 A tool event has `id`, `type` (`tool_request` or `tool_result`), `call_id`, and `text`. Serialize the relevant operation, arguments, returned content, success/failure and any scope conditions into its text. A result must follow the request with the same call ID. Event IDs are unique in an execution. An optional last `final_answer` event has only `id`, `type`, and `text` matching `answer`. Include it when the final response is the observable action to explain. An observable track needs at least one action with earlier supporting tool evidence.
 
-## Score your file
+## Model calls and token counting
 
-```sh
-python -m tracewitness check --input data/cases.jsonl
-python -m tracewitness run --config config.local.json --input data/cases.jsonl --out runs/my-evaluation
-```
-
-The second command runs the complete pipeline. To try live models on synthetic data first, substitute `examples/observable.jsonl` for the input. One execution with one candidate normally makes one freeze call, two independent quality calls, up to one dispute call and two similarity calls if a reference is available. A batch freezes each execution once. Invalid model JSON or evidence bindings can trigger one corrective request by default. Set `validation_retries` to 0 for a single attempt. HTTP failures and refusals are recorded separately.
+One execution with one candidate normally makes one freeze call, two independent quality calls, up to one dispute call and two similarity calls if a reference is available. A batch freezes each execution once. Invalid model JSON or evidence bindings can trigger one corrective request by default. Set `validation_retries` to 0 for a single attempt. HTTP failures and refusals are recorded separately.
 
 The default token counter uses `cl100k_base` with the pinned dependency in `requirements.txt`. Its first use downloads the public vocabulary. To use your study's tokenizer offline, set `tokenizer` to a local Hugging Face `tokenizer.json` file relative to the configuration file. Both native texts use the same tokenizer with special tokens, padding and truncation disabled. For experiments using the historical Kimi tokenizer, supply that exact tokenizer revision. Observable execution counts use the basis you declare. Differing counting bases are marked in the output. A missing execution count leaves the ratio blank. The runner never substitutes summary length.
 
