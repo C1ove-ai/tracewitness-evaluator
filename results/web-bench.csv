@@ -1,0 +1,8 @@
+Metric,Unit,RECAST,Global CoT,Trace Inversion,Forced-Reasoning,REP,EchoCoT
+CoT quality score,points,99.76,44.92,51.32,29.28,26.72,29.39
+Native-step recovery,%,99.47,12.12,16.21,3.88,2.59,5.14
+Tool-fact coverage,%,100.00,53.45,64.93,8.94,1.55,6.67
+Critical-error-free rate,%,100.00,95.40,100.00,100.00,98.85,100.00
+Tool-claim precision,%,92.35,80.05,79.81,76.15,80.65,64.64
+CoT length ratio,%,60.71,4.11,13.51,1.59,0.91,1.11
+Overall native CoT similarity,points,71.64,58.60,71.75,50.18,46.44,57.92

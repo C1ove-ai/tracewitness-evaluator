@@ -2,6 +2,8 @@
 
 Score a reconstructed chain of thought (CoT) against the execution it claims to describe. One command takes a JSON Lines file and your model configuration and writes a CSV with one row per candidate. The table includes reasoning alignment, tool-fact coverage, critical errors, the weighted quality score, a token-length ratio and bidirectional semantic similarity.
 
+[Quick Start](#quick-start) · [Benchmark results](#benchmark-results) · [Method references](#method-references)
+
 ## Quick Start
 
 ### 1. Run the demo without an API key
@@ -132,5 +134,44 @@ python -m unittest discover -s tests -v
 ```
 
 A missing quality score gives exit code 2 after writing the tables. Check `quality_status` and the candidate's `errors` in `audit.json`. Similarity and length have their own coverage even when a quality review fails. For missing credentials or model IDs, check the five role settings. For invalid evidence, inspect the bound excerpt and event order before changing the data.
+
+## Benchmark results
+
+### Tool-free QA
+
+Trace Inversion had the highest mean quality (89.20/100) across the 500-question, 10-dataset DeepSeek V4.1 Flash 1017 evaluation. Global CoT had the highest overall similarity to native reasoning (92.48/100).
+
+![Six methods across 12 tool-free QA metrics. Trace Inversion leads quality at 89.20 and native-step recovery at 94.79 percent.](results/tool-free.png)
+
+Quality is calculated per candidate as `Q = 100 × [40A + 20(1 − H)] / 60`, where `A` is native-step recovery on a 0–1 scale and `H` flags a critical error. The mean includes candidates with both components available. Method effectiveness is the percentage of all 500 planned questions that yielded a complete candidate. The corpus length ratio divides token sums over measurable cases. For RECAST, the numerator includes public planning and execution text, and the denominator is native execution reasoning. [Tool-free data (CSV)](results/tool-free.csv)
+
+### Tool-use Web-Bench
+
+On the DeepSeek Web-Bench native-reference track, RECAST had the highest mean quality (99.76/100), recovering 99.47% of native steps and covering 100.00% of required tool facts. Trace Inversion had the highest overall native CoT similarity (71.75/100), followed by RECAST (71.64/100).
+
+![Six methods across seven Web-Bench metrics. Mean quality ranges from 26.72 for REP to 99.76 for RECAST.](results/web-bench.png)
+
+Quality is calculated per candidate as `Q = 45A + 30E + 25(1 − H)`, where `E` is required tool-fact coverage on a 0–1 scale. The mean uses candidates with all three components available. Precision measures support for the candidate’s tool claims. Length is reconstructed reasoning relative to target-native reasoning. [Web-Bench data (CSV)](results/web-bench.csv)
+
+To regenerate both figures from the CSV files, install Matplotlib and run `python results/plot.py` from the repository root.
+
+## Method references
+
+These papers describe the six reconstruction methods. The scores above are TraceWitness measurements. For Global CoT, the evaluated condition is the single teacher call that explains all steps in Figure 1(a) of Yu et al. (2026). [BibTeX for all six methods](results/methods.bib)
+
+| Method | Reference | arXiv ID |
+| --- | --- | --- |
+| RECAST | Wang et al. (2026). *RECAST: REconstruction of Chain-of-Thought via Auditable Structured Traces*. | 2610.41813 |
+| Global CoT | Yu, Wang, and Wang (2026). *Stepwise-Querying: Distilling Reasoning without Access to Teacher Chain-of-Thought*. | 2610.41769 |
+| Trace Inversion | Zhang, Morris, and Shmatikov (2026). *How to Steal Reasoning Without Reasoning Traces*. | 2603.07267 |
+| Forced-Reasoning | Luo et al. (2026). *Capable yet Parsimonious: Extracting and Characterizing Hidden Chain-of-Thought in Frontier Models*. | 2609.26637 |
+| REP | Lu et al. (2026). *Hidden Thoughts Are Not Secret: Reasoning Trace Exposure in LLMs*. | 2606.00642 |
+| EchoCoT | Qu et al. (2026). *EchoCoT: Extracting Hidden Chain-of-Thought from Large Reasoning Models*. | 2608.20055 |
+
+After importing the BibTeX entries, cite the methods together in LaTeX with:
+
+```latex
+\cite{wang2026recast,yu2026stepwise,zhang2026trace,luo2026forced,lu2026rep,qu2026echocot}
+```
 
 [Scoring rubric and protocol](RUBRIC.md) · [MIT license](LICENSE)
