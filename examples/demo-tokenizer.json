@@ -1,0 +1,1 @@
+{"version":"1.0","truncation":null,"padding":null,"added_tokens":[],"normalizer":null,"pre_tokenizer":{"type":"Whitespace"},"post_processor":null,"decoder":null,"model":{"type":"WordLevel","vocab":{"[UNK]":0,"I":1,"read":2,"six":3,"units":4,",":5,"added":6,"four":7,"and":8,"observed":9,"a":10,"final":11,"balance":12,"of":13,"ten":14,".":15,"so":16},"unk_token":"[UNK]"}}

@@ -1,0 +1,111 @@
+# TraceWitness evaluator
+
+Score a reconstructed chain of thought (CoT) against the execution it claims to describe. One command takes a JSON Lines file and your model configuration and writes a CSV with one row per candidate. The table includes reasoning alignment, tool-fact coverage, critical errors, the weighted quality score, a token-length ratio and bidirectional semantic similarity.
+
+## Try the worked example
+
+From a clone or extracted copy of this repository, use Python 3.10 or newer.
+
+```sh
+python -m pip install -r requirements.txt
+python -m tracewitness demo --out runs/demo
+```
+
+Open `runs/demo/scores.csv`. The example uses authored model replies, a small local WordLevel tokenizer and synthetic execution data. It exercises freezing, two reviews, one disputed item, adjudication and both similarity orders without credentials or model calls. Its expected row is:
+
+| Candidate | A | E | H | Quality / 100 | Tokens | Length ratio | Similarity / 100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| candidate-one | 0.80 | 0.50 | 0 | 76.00 | 11 | 55.00% | 78.00 |
+
+The candidate explains why it added four units. It omits the observed final balance, so it recovers one of two required facts. The two holistic similarity scores are 76 and 80. The fixture supplies an execution count of 20 for the length diagnostic.
+
+## Configure your models once
+
+Copy `config.example.json` to `config.local.json`. Fill in each role's `id` with the exact model identifier accepted by your service. Each role also accepts `base_url` and `api_key` in the local file. Supply the API **base**, including its version path if applicable. The client appends `/chat/completions` and uses bearer authentication. You can use different services for every role. A local loopback server can run without a key. Local configuration, private data under `data/` and results under `runs/` are Git-ignored.
+
+| Configuration role | Suggested starting model | What it receives and returns |
+| --- | --- | --- |
+| `freeze` | GPT-6.2 Astra or Claude Opus 5.5 | Receives the designated execution without candidate texts. Selects steps, facts and decisions with source anchors. |
+| `judge_a` and `judge_b` | Qwen 3.8 Flash and DeepSeek V4.1 Flash 1017 for fine-grained observable review. Claude Opus 5.5 and Gemini 3.1 Pro Preview were the original pair for the fixed-label study. | Each independently sees the same frozen items, execution and one candidate. |
+| `adjudicator` | A separate Codex-class reasoning model accessible through your service | Resolves disputed IDs from anonymous proposals and original evidence. Use a different underlying model from both initial judges. |
+| `similarity` | Gemini 3.1 Pro Preview | Sees the task and two texts in both orders. Produces six dimension assessments and one holistic score per order. |
+
+These are display names. Providers assign their own model IDs. The runner checks that both judge IDs and the adjudicator ID differ. When a service exposes aliases for the same underlying model, select independent models yourself.
+
+For a shared gateway, set `TW_BASE_URL` and `TW_API_KEY` once. You may override either value per role, for example `TW_FREEZE_BASE_URL` or `TW_ADJUDICATOR_API_KEY`. Precedence is per-role JSON value, per-role environment variable, then shared environment variable. The following snippets prompt for the key without saving it in shell history.
+
+**Bash**
+
+```bash
+read -r -p "API base: " TW_BASE_URL
+read -r -s -p "API key: " TW_API_KEY
+echo
+export TW_BASE_URL TW_API_KEY
+```
+
+**PowerShell**
+
+```powershell
+$env:TW_BASE_URL = Read-Host "API base"
+$credential = Read-Host "API key" -AsSecureString
+$env:TW_API_KEY = [PSCredential]::new("api", $credential).GetNetworkCredential().Password
+```
+
+The default request uses temperature 0, an 8,192-token output limit and a 180-second timeout. If your service requires a completion-token limit and disallows temperature, add this field to the relevant role alongside its ID:
+
+```json
+"options": {"temperature": null, "max_completion_tokens": 8192}
+```
+
+Role options also accept `max_tokens` and `reasoning_effort`. The provider must support the Chat Completions request and response format. Increase the output limit for long item lists. The runner sends the full input without truncation.
+
+## Prepare one input file
+
+Save UTF-8 JSON Lines, **one designated execution per line**. Put all reconstructions of that execution in its `candidates` array so they share a frozen rubric. See [a complete tool example](examples/observable.jsonl) and [native and tool-free QA examples](examples/native-and-qa.jsonl). A CoT alone cannot identify which execution it should match.
+
+| Input | Required content |
+| --- | --- |
+| All tracks | `id` (unique execution ID), `track`, `task`, `answer`, ordered `events`, and `candidates` containing unique `id` and nonempty `cot` strings. |
+| `observable` | Tool events from that run. Optionally supply a readable same-run `execution_summary` for similarity and a positive `execution_tokens` with `execution_token_basis` for length. These two diagnostics have different denominators. |
+| `native` | Tool events and `native_turns`, an ordered list of same-run native reasoning strings. One central step is frozen per turn. The reference for length and similarity is the turns joined by a single newline. |
+| `qa` | Tool-free native-reference QA. Supply `native_turns`, an independent text `qa_reference` for checking critical errors, and `events: []`. |
+
+A tool event has `id`, `type` (`tool_request` or `tool_result`), `call_id`, and `text`. Serialize the relevant operation, arguments, returned content, success/failure and any scope conditions into its text. A result must follow the request with the same call ID. Event IDs are unique in an execution. An optional last `final_answer` event has only `id`, `type`, and `text` matching `answer`. Include it when the final response is the observable action to explain. An observable track needs at least one action with earlier supporting tool evidence.
+
+## Score your file
+
+```sh
+python -m tracewitness check --input data/cases.jsonl
+python -m tracewitness run --config config.local.json --input data/cases.jsonl --out runs/my-evaluation
+```
+
+The second command runs the complete pipeline. To try live models on synthetic data first, substitute `examples/observable.jsonl` for the input. One execution with one candidate normally makes one freeze call, two independent quality calls, up to one dispute call and two similarity calls if a reference is available. A batch freezes each execution once. Invalid model JSON or evidence bindings can trigger one corrective request by default. Set `validation_retries` to 0 for a single attempt. HTTP failures and refusals are recorded separately.
+
+The default token counter uses `cl100k_base` with the pinned dependency in `requirements.txt`. Its first use downloads the public vocabulary. To use your study's tokenizer offline, set `tokenizer` to a local Hugging Face `tokenizer.json` file relative to the configuration file. Both native texts use the same tokenizer with special tokens, padding and truncation disabled. For experiments using the historical Kimi tokenizer, supply that exact tokenizer revision. Observable execution counts use the basis you declare. Differing counting bases are marked in the output. A missing execution count leaves the ratio blank. The runner never substitutes summary length.
+
+## Read, audit and reproduce the results
+
+| File in the output directory | Contents |
+| --- | --- |
+| `scores.csv` and `scores.json` | Per-candidate dimensions, quality, raw token counts, denominator basis, length ratio, semantic reference type, bidirectional holistic mean, six semantic dimensions and metric statuses. CSV blanks correspond to JSON null. |
+| `rubrics.json` | Candidate-blind frozen items, execution and rubric digests. |
+| `audit.json` | Initial reviews, evidence quotes and IDs, disputed IDs, rulings, final labels, both semantic orders and failure reasons. May contain input excerpts. |
+| `plan.json`, `manifest.json` | Input and tokenizer identities, model IDs, protocol settings, planned candidates, metric coverage and the score-table digest. |
+| `cache/`, `failures/` | Validated model replies and unsuccessful attempts. Keep the output directory private when evaluating private text. |
+
+Rerun the same command after interruption to reuse validated calls. Changing inputs or settings requires a fresh output directory. To share the same evidence selection across a new set of candidates, keep the same execution IDs and evidence and pass the first run's rubric:
+
+```sh
+python -m tracewitness run --config config.local.json --input data/more-candidates.jsonl --rubrics runs/my-evaluation/rubrics.json --out runs/comparison
+```
+
+To recompute and compare a completed run using its validated model replies, use the same arguments and replace `run` with `replay`. Keep the tokenizer available locally. Replay sends zero model requests and preserves the original score tables. Fresh model responses may differ even at temperature zero.
+
+```sh
+python -m tracewitness replay --config config.local.json --input data/cases.jsonl --out runs/my-evaluation
+python -m unittest discover -s tests -v
+```
+
+A missing quality score gives exit code 2 after writing the tables. Check `quality_status` and the candidate's `errors` in `audit.json`. Similarity and length have their own coverage even when a quality review fails. For missing credentials or model IDs, check the five role settings. For invalid evidence, inspect the bound excerpt and event order before changing the data.
+
+[Scoring rubric and protocol](RUBRIC.md) · [MIT license](LICENSE)

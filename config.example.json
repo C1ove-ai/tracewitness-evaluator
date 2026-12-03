@@ -1,0 +1,24 @@
+{
+  "models": {
+    "freeze": {
+      "id": "YOUR_FREEZE_MODEL_ID"
+    },
+    "judge_a": {
+      "id": "YOUR_FIRST_JUDGE_ID"
+    },
+    "judge_b": {
+      "id": "YOUR_SECOND_JUDGE_ID"
+    },
+    "adjudicator": {
+      "id": "YOUR_ADJUDICATOR_MODEL_ID"
+    },
+    "similarity": {
+      "id": "YOUR_SIMILARITY_MODEL_ID"
+    }
+  },
+  "decision_mode": "fine",
+  "tokenizer": "cl100k_base",
+  "max_tokens": 8192,
+  "timeout_seconds": 180,
+  "validation_retries": 1
+}

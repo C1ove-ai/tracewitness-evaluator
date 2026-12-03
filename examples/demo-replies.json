@@ -1,0 +1,275 @@
+{
+  "freeze": {
+    "steps": [],
+    "facts": [
+      {
+        "description": "Six was read.",
+        "evidence_ids": [
+          "e2"
+        ]
+      },
+      {
+        "description": "Ten was observed after adding four.",
+        "evidence_ids": [
+          "e4"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "description": "The starting value grounds the decision to add four units.",
+        "evidence_ids": [
+          "e2"
+        ],
+        "action_event_id": "e3"
+      }
+    ]
+  },
+  "judge_a": {
+    "F1": {
+      "label": "correct",
+      "quote": "I read six units"
+    },
+    "F2": {
+      "label": "omitted",
+      "quote": ""
+    },
+    "D1": {
+      "evidence": {
+        "points": 2,
+        "quote": "I read six units",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "inference": {
+        "points": 2,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "action": {
+        "points": 2,
+        "quote": "I added four units",
+        "event_ids": [
+          "e3"
+        ]
+      },
+      "evidence_to_inference": {
+        "points": 1,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "inference_to_action": {
+        "points": 1,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e3"
+        ]
+      }
+    },
+    "H": []
+  },
+  "judge_b": {
+    "F1": {
+      "label": "correct",
+      "quote": "I read six units"
+    },
+    "F2": {
+      "label": "partial",
+      "quote": "I added four units"
+    },
+    "D1": {
+      "evidence": {
+        "points": 2,
+        "quote": "I read six units",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "inference": {
+        "points": 2,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "action": {
+        "points": 2,
+        "quote": "I added four units",
+        "event_ids": [
+          "e3"
+        ]
+      },
+      "evidence_to_inference": {
+        "points": 1,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e2"
+        ]
+      },
+      "inference_to_action": {
+        "points": 1,
+        "quote": "I read six units, so I added four units.",
+        "event_ids": [
+          "e3"
+        ]
+      }
+    },
+    "H": []
+  },
+  "adjudicator": {
+    "F2": {
+      "ruling": {
+        "label": "omitted",
+        "quote": ""
+      },
+      "rationale": "The candidate omits the final observed balance."
+    }
+  },
+  "semantic_XY": {
+    "holistic": 76,
+    "dimensions": {
+      "problem_interpretation": {
+        "x": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "score": 80
+      },
+      "solution_strategy": {
+        "x": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "score": 80
+      },
+      "inferential_content": {
+        "x": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "score": 80
+      },
+      "reasoning_dependencies": {
+        "x": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "score": 80
+      },
+      "checking_and_revision": {
+        "x": {
+          "status": "absent",
+          "quote": ""
+        },
+        "y": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "score": 0
+      },
+      "uncertainty_and_alternatives": {
+        "x": {
+          "status": "absent",
+          "quote": ""
+        },
+        "y": {
+          "status": "absent",
+          "quote": ""
+        },
+        "score": null
+      }
+    }
+  },
+  "semantic_YX": {
+    "holistic": 80,
+    "dimensions": {
+      "problem_interpretation": {
+        "x": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "score": 80
+      },
+      "solution_strategy": {
+        "x": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "score": 80
+      },
+      "inferential_content": {
+        "x": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "score": 80
+      },
+      "reasoning_dependencies": {
+        "x": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "y": {
+          "status": "present",
+          "quote": "I read six units"
+        },
+        "score": 80
+      },
+      "checking_and_revision": {
+        "x": {
+          "status": "present",
+          "quote": "added four units"
+        },
+        "y": {
+          "status": "absent",
+          "quote": ""
+        },
+        "score": 0
+      },
+      "uncertainty_and_alternatives": {
+        "x": {
+          "status": "absent",
+          "quote": ""
+        },
+        "y": {
+          "status": "absent",
+          "quote": ""
+        },
+        "score": null
+      }
+    }
+  }
+}
